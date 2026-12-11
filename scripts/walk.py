@@ -43,6 +43,7 @@ F_SIDEWALK_SEPARATE = 0x10  # a road whose sidewalks are mapped as their own way
 F_INDOOR = 0x20  # indoor or covered (corridor, indoor=yes, covered=yes, tunnel=building_passage)
 F_BUSY = 0x40  # a road with fast traffic (primary and up) and no mapped sidewalk: walking along or across it is less certain
 F_ONEWAY = 0x80  # walkable only from u to v (conveying escalators, oneway:foot)
+REVERSE = 0x100  # build-time only: walk_way's mark for a way to flip before use
 
 WALK_HW = {
     'footway',
@@ -112,6 +113,8 @@ def walk_way(tags) -> int | None:
         fp == 'crossing' or tags.get('path') == 'crossing' or tags.get('cycleway') == 'crossing'
     ):
         kind = crossing_kind(crossing, tags.get('crossing:signals'))
+        if kind < 0:
+            return None  # crossing=no: mapped as a place where crossing is not allowed
     elif hw in ('path', 'track', 'bridleway'):
         kind = (
             K_TRAIL if (tags.get('sac_scale') or hw == 'track' or tags.get('surface') in ('ground', 'dirt', 'grass', 'mud')) else K_FOOTWAY
@@ -136,6 +139,8 @@ def walk_way(tags) -> int | None:
         flags |= F_INDOOR
     if tags.get('oneway:foot') == 'yes' or tags.get('conveying') == 'forward':
         flags |= F_ONEWAY
+    elif tags.get('oneway:foot') == '-1' or tags.get('conveying') == 'backward':
+        flags |= F_ONEWAY | REVERSE  # one-way against the way's drawing direction: the caller flips the way
     return flags
 
 
@@ -198,7 +203,8 @@ def main():
     # Pass: ways with locations. Nodes come first in a PBF, so tagged crossing nodes are known before the ways that use them.
     crossing_nodes: dict[int, int] = {}
     ways: list[tuple[int, array.array, list[tuple[int, int]]]] = []  # (flags, node ids, coords)
-    use: dict[int, int] = {}
+    use: dict[int, int] = {}  # how many times each node appears on kept ways
+    ends: set[int] = set()  # way ends
     fp = osmium.FileProcessor(a.pbf).with_locations()
     for o in fp:
         if o.is_node():
@@ -227,12 +233,18 @@ def main():
             pts.append((la, lo))
         if len(ids) < 2:
             continue
+        if flags & REVERSE:
+            flags &= 0xFF
+            ids.reverse()
+            pts.reverse()
         # clip: keep the way if any point is inside the box (pieces outside are pruned with their component if disconnected)
         if not any(min_lat <= la <= max_lat and min_lon <= lo <= max_lon for la, lo in pts):
             continue
         ways.append((flags, ids, pts))
-        for i, n in enumerate(ids):
-            use[n] = use.get(n, 0) + (1 if i in (0, len(ids) - 1) else 2)
+        for n in ids:
+            use[n] = use.get(n, 0) + 1
+        ends.add(ids[0])
+        ends.add(ids[-1])
     print(
         f'{len(ways):,} walkable ways, {len(use):,} nodes, {len(crossing_nodes):,} crossing nodes ({time.time() - t0:.0f} s)',
         file=sys.stderr,
@@ -247,8 +259,8 @@ def main():
                     ways[wi] = ((flags & 0xF0) | k, ids, pts)
                     break
 
-    # Graph nodes: way ends and nodes shared by ways (use >= 3 means an end plus anything, or a middle used twice).
-    is_vertex = {n for n, u in use.items() if u != 2}
+    # Graph nodes: way ends, and nodes on more than one way (or twice on one).
+    is_vertex = ends | {n for n, u in use.items() if u > 1}
     vid: dict[int, int] = {}
     vlat = array.array('i')
     vlon = array.array('i')
@@ -282,12 +294,13 @@ def main():
     n_v = len(vlat)
     print(f'{n_v:,} vertices, {len(edges):,} edges before pruning', file=sys.stderr)
 
-    # Merge duplicate edges between the same pair (keep the shorter) and drop zero-length self-ish edges.
-    best: dict[tuple[int, int, int], list] = {}
+    # Drop exact duplicates (the same way mapped twice): same ends, flags and shape. Parallel ways of different shape both stay.
+    best: dict[tuple, list] = {}
     for e in edges:
-        key = (min(e[0], e[1]), max(e[0], e[1]), e[3])
-        if e[3] & F_ONEWAY:
-            key = (e[0], e[1], e[3])
+        if e[3] & F_ONEWAY or e[0] <= e[1]:
+            key = (e[0], e[1], e[3], tuple(e[4]))
+        else:
+            key = (e[1], e[0], e[3], tuple(e[4][::-1]))
         if key not in best or e[2] < best[key][2]:
             best[key] = e
     edges = list(best.values())
@@ -315,9 +328,9 @@ def main():
     # Also drop components wholly outside the box (pieces that only touched it).
     inside = set()
     for e in edges:
-        for vi in (e[0], e[1]):
-            if min_lat <= vlat[vi] <= max_lat and min_lon <= vlon[vi] <= max_lon:
-                inside.add(find(vi))
+        pts = [(vlat[e[0]], vlon[e[0]]), (vlat[e[1]], vlon[e[1]])] + e[4]
+        if any(min_lat <= la <= max_lat and min_lon <= lo <= max_lon for la, lo in pts):
+            inside.add(find(e[0]))
     edges = [e for e in edges if find(e[0]) in inside]
     print(f'dropped {dropped:,} edges in {len(comp_len) - len(keep_comp):,} small components', file=sys.stderr)
 
@@ -327,8 +340,8 @@ def main():
         adj.setdefault(e[0], []).append(ei)
         adj.setdefault(e[1], []).append(ei)
     alive = [True] * len(edges)
-    for vtx, inc in list(adj.items()):
-        inc = [ei for ei in inc if alive[ei]]
+    for vtx in list(adj):
+        inc = [ei for ei in adj[vtx] if alive[ei]]  # read live: earlier merges rewrite their far ends' lists
         if len(inc) != 2 or inc[0] == inc[1]:
             continue
         e1, e2 = edges[inc[0]], edges[inc[1]]
@@ -345,21 +358,26 @@ def main():
         adj[vtx] = []
         # the far end of e2 now points at inc[0]
         far = a2[1]
-        adj[far] = [inc[0] if x == inc[1] else x for x in adj[far]]
+        adj[far][:] = [inc[0] if x == inc[1] else x for x in adj[far]]
     edges = [e for ei, e in enumerate(edges) if alive[ei]]
 
     # Split edges whose length or a shape delta would overflow the format.
     out_edges = []
     for e in edges:
-        pts = [(vlat[e[0]], vlon[e[0]])] + e[4] + [(vlat[e[1]], vlon[e[1]])]
+        raw = [(vlat[e[0]], vlon[e[0]])] + e[4] + [(vlat[e[1]], vlon[e[1]])]
+        # add points along long segments, so every stored step fits int16 and an edge can be cut under 6.5 km
+        pts = [raw[0]]
+        for j in range(1, len(raw)):
+            (la0, lo0), (la1, lo1) = raw[j - 1], raw[j]
+            parts = max(1, math.ceil(max(abs(la1 - la0), abs(lo1 - lo0)) / 30000), math.ceil(hav(la0, lo0, la1, lo1) / 3000))
+            for k in range(1, parts):
+                pts.append((la0 + (la1 - la0) * k // parts, lo0 + (lo1 - lo0) * k // parts))
+            pts.append(raw[j])
         cur = [pts[0]]
         cur_u = e[0]
         acc = 0.0
         for j in range(1, len(pts)):
             d = hav(*pts[j - 1], *pts[j])
-            big = abs(pts[j][0] - pts[j - 1][0]) > 32767 or abs(pts[j][1] - pts[j - 1][1]) > 32767
-            if big:
-                raise SystemExit(f'segment too long for int16 deltas: {pts[j - 1]} -> {pts[j]}')
             if acc + d > 6500 and len(cur) > 1:
                 # cut here at the previous point: it becomes a vertex
                 p = cur[-1]
