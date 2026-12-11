@@ -1,0 +1,116 @@
+{
+ "pois": 298005,
+ "withAnyAliasBesidesEn": 65158,
+ "keys": {
+  "name:en": {
+   "pois": 81625,
+   "share": 0.2739,
+   "newBytes": 1384463
+  },
+  "alt_name": {
+   "pois": 20760,
+   "share": 0.0697,
+   "newBytes": 459448
+  },
+  "short_name": {
+   "pois": 2681,
+   "share": 0.009,
+   "newBytes": 23503
+  },
+  "official_name": {
+   "pois": 7001,
+   "share": 0.0235,
+   "newBytes": 246028
+  },
+  "old_name": {
+   "pois": 2114,
+   "share": 0.0071,
+   "newBytes": 45150
+  },
+  "loc_name": {
+   "pois": 76,
+   "share": 0.0003,
+   "newBytes": 1118
+  },
+  "name:zh": {
+   "pois": 89593,
+   "share": 0.3006,
+   "newBytes": 42969
+  },
+  "name:zh-Hant": {
+   "pois": 19589,
+   "share": 0.0657,
+   "newBytes": 1551
+  },
+  "name:zh-Hans": {
+   "pois": 16592,
+   "share": 0.0557,
+   "newBytes": 247057
+  },
+  "name:zh_pinyin": {
+   "pois": 12,
+   "share": 0.0,
+   "newBytes": 183
+  },
+  "name:zh-Latn-pinyin": {
+   "pois": 10507,
+   "share": 0.0353,
+   "newBytes": 258835
+  },
+  "name:nan": {
+   "pois": 11452,
+   "share": 0.0384,
+   "newBytes": 316282
+  },
+  "name:ja": {
+   "pois": 5734,
+   "share": 0.0192,
+   "newBytes": 103467
+  },
+  "name:ko": {
+   "pois": 1190,
+   "share": 0.004,
+   "newBytes": 14708
+  },
+  "alt_name:en": {
+   "pois": 8469,
+   "share": 0.0284,
+   "newBytes": 320794
+  },
+  "official_name:en": {
+   "pois": 859,
+   "share": 0.0029,
+   "newBytes": 36720
+  },
+  "short_name:en": {
+   "pois": 189,
+   "share": 0.0006,
+   "newBytes": 2323
+  },
+  "brand": {
+   "pois": 49642,
+   "share": 0.1666,
+   "newBytes": 135219
+  },
+  "brand:en": {
+   "pois": 41866,
+   "share": 0.1405,
+   "newBytes": 25785
+  },
+  "brand:zh": {
+   "pois": 34797,
+   "share": 0.1168,
+   "newBytes": 88340
+  },
+  "operator": {
+   "pois": 30376,
+   "share": 0.1019,
+   "newBytes": 632729
+  },
+  "int_name": {
+   "pois": 284,
+   "share": 0.001,
+   "newBytes": 3787
+  }
+ }
+}

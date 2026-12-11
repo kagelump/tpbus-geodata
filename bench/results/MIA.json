@@ -1,0 +1,115 @@
+{
+ "doors": 177284,
+ "irregular": 20,
+ "groups": 10175,
+ "loo": {
+  "street+之": {
+   "n": 47945,
+   "median": 15.1,
+   "p90": 113.5,
+   "p95": 185.1,
+   "p99": 473.4,
+   "max": 10747.8
+  },
+  "all": {
+   "n": 158173,
+   "median": 5.2,
+   "p90": 81.3,
+   "p95": 156.2,
+   "p99": 464.1,
+   "max": 12923.8
+  },
+  "street": {
+   "n": 77786,
+   "median": 5.2,
+   "p90": 91.5,
+   "p95": 188.6,
+   "p99": 564.4,
+   "max": 12923.8
+  },
+  "lane": {
+   "n": 22383,
+   "median": 1.2,
+   "p90": 11.8,
+   "p95": 19.2,
+   "p99": 46.7,
+   "max": 1363.5
+  },
+  "alley": {
+   "n": 8019,
+   "median": 0.8,
+   "p90": 6.2,
+   "p95": 10.7,
+   "p99": 23.8,
+   "max": 70.8
+  },
+  "alley+之": {
+   "n": 336,
+   "median": 3.3,
+   "p90": 13.6,
+   "p95": 24.0,
+   "p99": 30.5,
+   "max": 70.3
+  },
+  "lane+之": {
+   "n": 1704,
+   "median": 5.7,
+   "p90": 26.4,
+   "p95": 36.2,
+   "p99": 99.7,
+   "max": 1363.5
+  }
+ },
+ "budgets": {
+  "lossless": {
+   "anchors": 177264,
+   "anchorShare": 0.9999,
+   "errMedian": null,
+   "errP95": null,
+   "errMax": null
+  },
+  "q5": {
+   "anchors": 177264,
+   "anchorShare": 0.9999,
+   "errMedian": 2.0,
+   "errP95": 3.0,
+   "errMax": 3.0
+  },
+  "q10": {
+   "anchors": 177264,
+   "anchorShare": 0.9999,
+   "errMedian": 3.8,
+   "errP95": 6.0,
+   "errMax": 6.0
+  },
+  "b5": {
+   "anchors": 107426,
+   "anchorShare": 0.606,
+   "errMedian": 0.0,
+   "errP95": 3.8,
+   "errMax": 5.0
+  },
+  "b10": {
+   "anchors": 92811,
+   "anchorShare": 0.5235,
+   "errMedian": 0.0,
+   "errP95": 7.8,
+   "errMax": 10.0
+  },
+  "b25": {
+   "anchors": 70237,
+   "anchorShare": 0.3962,
+   "errMedian": 1.9,
+   "errP95": 20.7,
+   "errMax": 25.0
+  },
+  "b50": {
+   "anchors": 54122,
+   "anchorShare": 0.3053,
+   "errMedian": 6.3,
+   "errP95": 41.4,
+   "errMax": 50.0
+  }
+ },
+ "inGroupsUnder3": 3195
+}

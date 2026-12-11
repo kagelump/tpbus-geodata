@@ -92,3 +92,5 @@ PBF=taiwan-261114.osm.pbf WORK=work scripts/build.sh v2-20261211
 - **Needs:** osmium-tool, python3 with shapely and pyproj, zstd and node.
 - **Steps:** [scripts/build.sh](scripts/build.sh) lists them. It runs the addrpack round-trip tests before staging the assets.
 - **Publishing:** create a **draft** release, upload `work/release/<tag>/*`, check the names and sizes, then publish. Never replace the assets of a published tag.
+
+The measurements that chose the v2 address format are in [bench/](bench/README.md).
