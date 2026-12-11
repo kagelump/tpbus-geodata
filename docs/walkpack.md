@@ -42,7 +42,7 @@ Low 4 bits, the kind:
 
 | Value | Kind | From OSM |
 | --- | --- | --- |
-| 0 | road | a street walked along (residential, tertiary, primary, service...) |
+| 0 | road | a minor street walked along (residential, tertiary, unclassified, service...) |
 | 1 | footway | footway, pedestrian, living_street, corridor, platform, cycleway allowing feet, a paved path |
 | 2 | steps | highway=steps |
 | 3 | elevator | highway=elevator |
@@ -52,6 +52,7 @@ Low 4 bits, the kind:
 | 7 | unmarked crossing | crossing=unmarked |
 | 8 | trail | track, or a path with sac_scale or an unpaved surface |
 | 9 | escalator | conveying=* |
+| 10 | major road | primary, secondary, trunk and their links: too wide to cross mid-block, so a walk should change sides only at a junction |
 
 High bits:
 
@@ -72,7 +73,7 @@ Pieces of the graph shorter than 300 m in total are dropped, as are pieces wholl
 
 ## Known limits
 
-- **Road sides:** a street with no separate sidewalks is one centreline: a walk along it may switch sides anywhere. Where sidewalks are mapped (sidewalk=separate), walks must use a mapped crossing.
+- **Road sides:** a street with no separate sidewalks is one centreline. The app keeps walks from crossing a major road (kind 10) mid-block between two points on the same edge, but cannot tell which side a walker is on elsewhere. Where sidewalks are mapped (sidewalk=separate), walks must use a mapped crossing.
 - **Signal waits** are an average, not the signal's timing.
 - **Arcades (騎樓)** are walkable but rarely mapped as such; they do not change times.
 - **Indoor MRT corridors** are only as complete as OSM's station mapping.

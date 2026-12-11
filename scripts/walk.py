@@ -25,7 +25,19 @@ MAGIC = b'TPWK'
 VERSION = 1
 
 # Edge kinds (low 4 bits of the flag byte). Keep in sync with docs/walkpack.md and the app's reader.
-K_ROAD, K_FOOTWAY, K_STEPS, K_ELEVATOR, K_CROSSING, K_CROSSING_SIGNALS, K_CROSSING_MARKED, K_CROSSING_UNMARKED, K_TRAIL, K_ESCALATOR = range(10)
+(
+    K_ROAD,
+    K_FOOTWAY,
+    K_STEPS,
+    K_ELEVATOR,
+    K_CROSSING,
+    K_CROSSING_SIGNALS,
+    K_CROSSING_MARKED,
+    K_CROSSING_UNMARKED,
+    K_TRAIL,
+    K_ESCALATOR,
+    K_MAJOR_ROAD,
+) = range(11)
 # High bits
 F_SIDEWALK_SEPARATE = 0x10  # a road whose sidewalks are mapped as their own ways
 F_INDOOR = 0x20  # indoor or covered (corridor, indoor=yes, covered=yes, tunnel=building_passage)
@@ -33,11 +45,33 @@ F_BUSY = 0x40  # a road with fast traffic (primary and up) and no mapped sidewal
 F_ONEWAY = 0x80  # walkable only from u to v (conveying escalators, oneway:foot)
 
 WALK_HW = {
-    'footway', 'path', 'pedestrian', 'steps', 'living_street', 'residential', 'service', 'unclassified', 'tertiary', 'tertiary_link',
-    'secondary', 'secondary_link', 'primary', 'primary_link', 'trunk', 'trunk_link', 'road', 'track', 'cycleway', 'corridor', 'elevator',
-    'platform', 'bridleway',
+    'footway',
+    'path',
+    'pedestrian',
+    'steps',
+    'living_street',
+    'residential',
+    'service',
+    'unclassified',
+    'tertiary',
+    'tertiary_link',
+    'secondary',
+    'secondary_link',
+    'primary',
+    'primary_link',
+    'trunk',
+    'trunk_link',
+    'road',
+    'track',
+    'cycleway',
+    'corridor',
+    'elevator',
+    'platform',
+    'bridleway',
 }
 BUSY_HW = {'primary', 'primary_link', 'trunk', 'trunk_link'}
+# Roads too wide to cross anywhere: a walk changes sides only at a junction
+MAJOR_HW = BUSY_HW | {'secondary', 'secondary_link'}
 FOOT_YES = {'yes', 'designated', 'permissive', 'official', 'destination'}
 NO = {'no', 'private'}
 SIDEWALK_KEYS = ('sidewalk', 'sidewalk:both', 'sidewalk:left', 'sidewalk:right')
@@ -74,12 +108,18 @@ def walk_way(tags) -> int | None:
         kind = K_STEPS
     elif hw == 'elevator':
         kind = K_ELEVATOR
-    elif hw in ('footway', 'path', 'cycleway') and (fp == 'crossing' or tags.get('path') == 'crossing' or tags.get('cycleway') == 'crossing'):
+    elif hw in ('footway', 'path', 'cycleway') and (
+        fp == 'crossing' or tags.get('path') == 'crossing' or tags.get('cycleway') == 'crossing'
+    ):
         kind = crossing_kind(crossing, tags.get('crossing:signals'))
     elif hw in ('path', 'track', 'bridleway'):
-        kind = K_TRAIL if (tags.get('sac_scale') or hw == 'track' or tags.get('surface') in ('ground', 'dirt', 'grass', 'mud')) else K_FOOTWAY
+        kind = (
+            K_TRAIL if (tags.get('sac_scale') or hw == 'track' or tags.get('surface') in ('ground', 'dirt', 'grass', 'mud')) else K_FOOTWAY
+        )
     elif hw in ('footway', 'pedestrian', 'corridor', 'platform', 'cycleway', 'living_street'):
         kind = K_FOOTWAY
+    if kind == K_ROAD and hw in MAJOR_HW:
+        kind = K_MAJOR_ROAD
     if tags.get('conveying') in ('yes', 'forward', 'backward', 'reversible'):
         kind = K_ESCALATOR
     flags = kind
@@ -87,7 +127,12 @@ def walk_way(tags) -> int | None:
         flags |= F_SIDEWALK_SEPARATE
     elif hw in BUSY_HW and not any(tags.get(k) in ('both', 'left', 'right', 'yes') for k in SIDEWALK_KEYS):
         flags |= F_BUSY
-    if hw == 'corridor' or tags.get('indoor') not in (None, 'no') or tags.get('covered') == 'yes' or tags.get('tunnel') == 'building_passage':
+    if (
+        hw == 'corridor'
+        or tags.get('indoor') not in (None, 'no')
+        or tags.get('covered') == 'yes'
+        or tags.get('tunnel') == 'building_passage'
+    ):
         flags |= F_INDOOR
     if tags.get('oneway:foot') == 'yes' or tags.get('conveying') == 'forward':
         flags |= F_ONEWAY
@@ -188,7 +233,10 @@ def main():
         ways.append((flags, ids, pts))
         for i, n in enumerate(ids):
             use[n] = use.get(n, 0) + (1 if i in (0, len(ids) - 1) else 2)
-    print(f'{len(ways):,} walkable ways, {len(use):,} nodes, {len(crossing_nodes):,} crossing nodes ({time.time() - t0:.0f} s)', file=sys.stderr)
+    print(
+        f'{len(ways):,} walkable ways, {len(use):,} nodes, {len(crossing_nodes):,} crossing nodes ({time.time() - t0:.0f} s)',
+        file=sys.stderr,
+    )
 
     # A crossing way with no tag of its own takes its crossing kind from a crossing node on it.
     for wi, (flags, ids, pts) in enumerate(ways):
@@ -388,8 +436,19 @@ def main():
     for e in edges:
         kinds[e[3] & 15] += 1
         klen[e[3] & 15] += e[2]
-    names = ['road', 'footway', 'steps', 'elevator', 'crossing', 'crossing_signals', 'crossing_marked', 'crossing_unmarked', 'trail',
-             'escalator']
+    names = [
+        'road',
+        'footway',
+        'steps',
+        'elevator',
+        'crossing',
+        'crossing_signals',
+        'crossing_marked',
+        'crossing_unmarked',
+        'trail',
+        'escalator',
+        'major_road',
+    ]
     stats = {
         'nodes': N,
         'edges': E,
