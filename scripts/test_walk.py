@@ -45,12 +45,12 @@ class WalkTest(unittest.TestCase):
         self.assertEqual((magic, version, scale), (b'TPWK', 1, 1_000_000))
         # footway 1-2-3 is one edge with node 2 as shape; the motorway and the private service road are left out
         self.assertEqual(n, 6)  # nodes 1, 3, 4, 5, 7, 9
-        self.assertEqual(e, 5)
+        self.assertEqual(e, 6)
         self.assertEqual(g, 2)  # node 2 on the footway, node 6 on the crossing
         off = 64 + 2 * n * 4 + 2 * e * 4 + ((e * 2 + 3) & ~3)
         flags = sorted(b[off : off + e])
-        # footway 1, steps 2, crossing with signals (from its node) 5, residential with separate sidewalks 0x10, primary 10 (+ busy 0x40)
-        self.assertEqual(flags, sorted([1, 2, 5, 0x10, 10 | 0x40]))
+        # two footways 1, steps 2, crossing with signals (from its node) 5, residential with separate sidewalks 0x10, primary 10 (+ busy 0x40)
+        self.assertEqual(flags, sorted([1, 1, 2, 5, 0x10, 10 | 0x40]))
 
 
 if __name__ == '__main__':
