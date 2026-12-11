@@ -1,0 +1,83 @@
+{
+ "doors": 207,
+ "irregular": 1,
+ "groups": 65,
+ "loo": {
+  "street+之": {
+   "n": 23,
+   "median": 136.1,
+   "p90": 476.8,
+   "p95": 625.6,
+   "p99": 933.4,
+   "max": 933.4
+  },
+  "all": {
+   "n": 107,
+   "median": 47.8,
+   "p90": 299.3,
+   "p95": 460.2,
+   "p99": 933.4,
+   "max": 975.6
+  },
+  "street": {
+   "n": 84,
+   "median": 38.9,
+   "p90": 165.2,
+   "p95": 327.2,
+   "p99": 975.6,
+   "max": 975.6
+  }
+ },
+ "budgets": {
+  "lossless": {
+   "anchors": 206,
+   "anchorShare": 0.9952,
+   "errMedian": null,
+   "errP95": null,
+   "errMax": null
+  },
+  "q5": {
+   "anchors": 206,
+   "anchorShare": 0.9952,
+   "errMedian": 2.0,
+   "errP95": 3.0,
+   "errMax": 3.0
+  },
+  "q10": {
+   "anchors": 206,
+   "anchorShare": 0.9952,
+   "errMedian": 3.9,
+   "errP95": 6.0,
+   "errMax": 6.0
+  },
+  "b5": {
+   "anchors": 203,
+   "anchorShare": 0.9807,
+   "errMedian": 0.0,
+   "errP95": 0.0,
+   "errMax": 4.2
+  },
+  "b10": {
+   "anchors": 194,
+   "anchorShare": 0.9372,
+   "errMedian": 0.0,
+   "errP95": 4.1,
+   "errMax": 9.8
+  },
+  "b25": {
+   "anchors": 179,
+   "anchorShare": 0.8647,
+   "errMedian": 0.0,
+   "errP95": 14.1,
+   "errMax": 24.8
+  },
+  "b50": {
+   "anchors": 160,
+   "anchorShare": 0.7729,
+   "errMedian": 0.0,
+   "errP95": 43.3,
+   "errMax": 50.0
+  }
+ },
+ "inGroupsUnder3": 53
+}
