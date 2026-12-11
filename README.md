@@ -1,59 +1,94 @@
 # tpbus-geodata
 
-Points of interest and street addresses for Taiwan, from OpenStreetMap, packaged for offline search and geocoding in [Dabala! / 搭巴啦!](https://github.com/kagelump/tpbus-public). Split by county and city, plus one bundle for all of Taiwan.
+Offline place and address data for Taiwan, packaged for search and geocoding in [Dabala! / 搭巴啦!](https://github.com/kagelump/tpbus-public). The data is in the [releases](https://github.com/kagelump/tpbus-geodata/releases); this repository holds the scripts that build it and the format docs.
 
-**Experimental.** Every format and encoding is published while the route-planning feature works out what it needs; expect later releases to drop most of them.
+**Experimental:** formats may still change between releases. Each release's `manifest.json` carries `schemaVersion`, and the address files carry their own schema number.
 
-The data is in the [releases](https://github.com/kagelump/tpbus-geodata/releases), not in the repository. This repository holds the scripts that build it.
+## Two layers, two licences
 
-## Licence and attribution
+A release has two independent layers. They are built separately and never merged into one database: an app joins them at run time and must show **both** credits.
 
-The data is © OpenStreetMap contributors, available under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). These bundles are a derivative database and are offered under the same licence. Anything that shows them must credit "© OpenStreetMap contributors". See [LICENSE.md](LICENSE.md).
+| Layer | Source | Licence | Credit to show |
+| --- | --- | --- | --- |
+| `osm` | OpenStreetMap (Geofabrik extract) | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) | © OpenStreetMap contributors |
+| `gov` | County governments' 門牌位置 (house-number position) open data, built without any OSM input | [政府資料開放授權條款 第1版 (OGDL-Taiwan-1.0)](https://data.gov.tw/license) | Each source's `attribution` text in `manifest.json` (agency, year, dataset, version and the licence sentence) |
 
-## Release osm-20261114-v1
+See [LICENSE.md](LICENSE.md).
 
-Built from Geofabrik's `taiwan-261114.osm.pbf` (OSM data as of 2026-11-14T21:20:41Z): 302,265 POIs and places, 5,241,030 addresses.
+## Release v2-20261211 (current)
 
-Download a file from `https://github.com/kagelump/tpbus-geodata/releases/download/osm-20261114-v1/<asset>`. Start with `manifest.json`, which lists every region's counts and every file's asset name, size and SHA-256. Assets are named `<REGION>.<file>`, e.g. `TPE.geocode.sqlite.br`.
+Download any file at `https://github.com/kagelump/tpbus-geodata/releases/download/v2-20261211/<asset>`. Start with `manifest.json`, which lists every asset with its layer, region, size and SHA-256, and gives per-layer sources, counts and attributions.
 
-The download URLs send no CORS headers, so a web page cannot fetch them directly; native HTTP clients can.
+Assets are named `<layer>.<region>.<kind>.tar`, each raw and as `.br` (Brotli 11) and `.zst` (zstd 19). Regions are the 22 counties and cities, plus `TW` for all of Taiwan. The codes are `TPE NWT KEE TAO HSZ HSQ MIA TXG CHA NAN YUN CYI CYQ TNN KHH PIF ILA HUA TTT PEN KIN LIE`.
 
-### Regions
+| Asset | Contents | `TW` size (br) |
+| --- | --- | --- |
+| `osm.<region>.addresses.tar` | Every known address, lossless: `streets.tsv` + `addresses.bin` ([addrpack](docs/addrpack.md)). `TW` has 5,231,514 addresses on 199,203 streets. | 10.4 MB (30.4 MB raw) |
+| `osm.<region>.pois.tar` | `cats.tsv` and `pois.tsv`. 237,753 POIs and places, deduplicated, with aliases. | 4.6 MB |
+| `osm.TW.admin.tar` | `gazetteer.tsv` (22 counties, 368 districts and townships, 7,777 villages) and `polygons-100m.txt` (county and district outlines simplified to 100 m). | 0.31 MB |
+| `gov.TPE.addresses.tar` | Taipei, from 臺北市門牌位置數值資料 (2026-12-02): 255,363 addresses. | 0.52 MB |
+| `gov.NWT.addresses.tar` | New Taipei, from 新北市門牌位置數值資料 (fetched 2026-12-11): 478,606 addresses. | 0.98 MB |
+| `gov.NAN.addresses.tar` | Nantou, from 南投縣門牌座標資料 (115/10): 182,552 addresses. OSM has only about 2,600 there. | 0.43 MB |
 
-`TPE` Taipei, `NWT` New Taipei, `KEE` Keelung, `TAO` Taoyuan, `HSZ` Hsinchu City, `HSQ` Hsinchu County, `MIA` Miaoli, `TXG` Taichung, `CHA` Changhua, `NAN` Nantou, `YUN` Yunlin, `CYI` Chiayi City, `CYQ` Chiayi County, `TNN` Tainan, `KHH` Kaohsiung, `PIF` Pingtung, `ILA` Yilan, `HUA` Hualien, `TTT` Taitung, `PEN` Penghu, `KIN` Kinmen, `LIE` Lienchiang, and `TW` for all of Taiwan.
+For example, Taipei's own OSM files are 0.84 MB (POIs) and 0.54 MB (addresses) in Brotli.
 
-A POI belongs to the county whose OSM boundary holds it. Where a boundary does not assemble from the extract (Kaohsiung's is incomplete in this one), it goes by its `addr:city`, else by the county of the nearest addresses; 208 POIs match none and are only in `TW`. An address belongs to its boundary county, else its `addr:city`.
+### Address files (`*.addresses.tar`)
 
-### Files
+Specified in [docs/addrpack.md](docs/addrpack.md); [scripts/addrpack.py](scripts/addrpack.py) is the reference reader.
 
-Each region has three files, each also compressed as `.gz` (gzip -9), `.zst` (zstd -19 --long=27), `.br` (brotli 11) and `.xz` (xz -9).
+- **Lossless:** every house number known to the source, with its point to about 1 m. Formatting is normalized (`84號之1` → `84之1`).
+- **Grouping:** addresses are grouped by street (lanes and alleys are part of the street name) and by the odd or even side of the street. That is the sequence to interpolate along for a number that is not in the file. Label such an estimate as approximate: measured error is a median of 1–3 m and a p95 of 22–60 m in cities, and much worse on sparse rural roads.
+- **Gov layer:** the source files have one row per unit, i.e. per floor (Taipei has 1,159,286 rows). Floors and notes are dropped, keeping one point per house number.
 
-| File | Contents |
-| --- | --- |
-| `pois.tar` | `cats.tsv`: one OSM tag (`key=value`) per line. `pois.tsv`: name, English name, category index, lat, lon, address text, OSM id. Self-contained. |
-| `full.tar` | `streets.tsv`: city, district, street. `cats.tsv`. `doors.tsv`: for each street, a line `#<street index>\t<lat>\t<lon>` and its first house number, then `<number>\t<dlat>\t<dlon>`, offsets from the previous door. `pois.tsv`: name, English name, category, lat, lon, street index, house number, OSM id. |
-| `geocode.sqlite` | Tables `street(id, city, district, name)`, `door(street, num, lat, lon)`, `cat(id, tag)`, `poi(id, name, en, cat, lat, lon, street, num, osm)`, `meta`. FTS5 trigram indexes `poi_fts` and `street_fts` (detail=none: search with `LIKE '%term%'`, 3 or more characters) and the index `poi_geo(lat, lon)`. |
+### `pois.tsv`
 
-Coordinates are integers: degrees × 100,000 (about 1 m). POIs are sorted by position, addresses by street and number.
+One POI per line, sorted by position:
 
-Brotli sizes, in MB:
+```
+osm_id  name  name_en  category_index  lat  lon  address  aliases  aliases_en
+```
 
-| Region | POIs | Addresses | `pois.tar` | `full.tar` | `geocode.sqlite` |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| TPE | 48,492 | 256,018 | 0.8 | 1.7 | 3.8 |
-| NWT | 41,408 | 466,271 | 0.7 | 2.3 | 4.4 |
-| TXG | 36,306 | 732,142 | 0.6 | 3.1 | 5.6 |
-| KHH | 22,700 | 758,274 | 0.4 | 2.8 | 5.1 |
-| TW | 302,265 | 5,241,030 | 4.8 | 22.5 | 41.4 |
+- **`category_index`:** a line index into `cats.tsv`, which holds one OSM `key=value` per line.
+- **Aliases:** `;`-separated:
+  - `aliases`: `alt_name`, `short_name` (北車, 松菸, 台大…), `official_name`, `old_name`, `brand`, `name:zh*`, `name:nan`, pinyin;
+  - `aliases_en`: English variants.
+- **Duplicates:** two POIs with the same name (ignoring 台/臺 and spaces) and category within 50 m are merged. The one kept is the one with an address, else the node. The other's names become aliases. This merged 64,512 POIs, mostly an area mapped next to a node for the same place.
+- **County:** each POI belongs to the county whose OSM boundary holds it. Where the boundary did not assemble, it goes by `addr:city`, else the county of the nearest addresses.
+
+### `gazetteer.tsv` and `polygons-100m.txt`
+
+`gazetteer.tsv` columns:
+
+```
+osm_relation  admin_level  region_code  parent_relation  name  name_en  alt_name  short_name  lat  lon  min_lat  min_lon  max_lat  max_lon
+```
+
+- **Levels:** 4 is a county or city, 7 or 8 a district or township, 9 a village (村里).
+- **Points:** `lat lon` is a point inside the area.
+- **Kaohsiung:** its county relation is incomplete in the extract, so its county is the union of its 37 districts.
+
+`polygons-100m.txt` has a `#<relation>` line, then one line per ring. The first point of a ring is absolute (`lat,lon`); each later point is a delta from the previous one.
+
+All coordinates are integers: degrees × 100,000.
 
 ### Known gaps
 
-- OSM has few addresses in Nantou (2,649), Yilan (1,453), Chiayi City (1,347) and Lienchiang (207). Their POIs are fine.
-- A place mapped both as a node and as a building can appear twice.
+- **Thin OSM addresses:** Yilan (1,453), Chiayi City (1,347) and Lienchiang (207).
+  - Chiayi City's open data (data.gov.tw 179401) could not be fetched from outside Taiwan.
+  - Yilan publishes its addresses only through a map service with no licence stated.
+  - Lienchiang publishes none.
+- **Not used:** the tourism bureau's POI datasets, whose coordinates are described as taken mainly from Google.
+
+## Release osm-20261114-v1
+
+The first release: OSM only, with every format and encoding (`pois.tar`, `full.tar`, `geocode.sqlite`; raw, gz, zst, br, xz). Its assets are kept as they are. The scripts are in [scripts/v1/](scripts/v1/).
 
 ## Building
 
 ```sh
-PBF=taiwan-261114.osm.pbf WORK=work scripts/build.sh     # osmium-tool, python3, gzip, zstd, xz, node; about an hour, 10 GB in work/
-python3 scripts/stage.py osm-20261114-v1                 # work/release/osm-20261114-v1: flat asset names + manifest.json
+PBF=taiwan-261114.osm.pbf WORK=work scripts/build.sh v2-20261211
 ```
+
+- **Needs:** osmium-tool, python3 with shapely and pyproj, zstd and node.
+- **Steps:** [scripts/build.sh](scripts/build.sh) lists them. It runs the addrpack round-trip tests before staging the assets.
+- **Publishing:** create a **draft** release, upload `work/release/<tag>/*`, check the names and sizes, then publish. Never replace the assets of a published tag.
